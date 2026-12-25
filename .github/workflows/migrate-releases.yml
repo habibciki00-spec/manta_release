@@ -45,7 +45,7 @@ jobs:
               exit 1
             fi
 
-            if gh release view "$tag" --repo "$target_repo" >/dev/null 2>&1; then
+            if gh api "repos/${target_repo}/releases?per_page=100" --jq ".[] | select(.tag_name == \"$tag\" and .draft == false) | .id" | grep -q .; then
               echo "Release ${tag} already exists in target; skipping."
             else
               printf '%s\n' "$body" > "$dir/RELEASE_NOTES.md"
