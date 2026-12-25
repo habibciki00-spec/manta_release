@@ -1,0 +1,59 @@
+name: Migrate legacy releases
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/migrate-releases.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download and republish v0.1.3–v0.2.3
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          source_repo="savvcek-cm/manta-releases"
+          target_repo="${GITHUB_REPOSITORY}"
+          tags=(v0.1.3 v0.2.0 v0.2.1 v0.2.2 v0.2.3)
+          mkdir -p /tmp/manta-releases
+
+          for tag in "${tags[@]}"; do
+            echo "::group::Migrating ${tag}"
+            release_json="$(curl -fsSL "https://api.github.com/repos/${source_repo}/releases/tags/${tag}")"
+            title="$(jq -r '.name // .tag_name' <<< "$release_json")"
+            body="$(jq -r '.body // ""' <<< "$release_json")"
+            dir="/tmp/manta-releases/${tag}"
+            mkdir -p "$dir"
+
+            while IFS=$'\t' read -r name url; do
+              [ -n "$name" ] || continue
+              echo "Downloading $name"
+              curl -fL --retry 3 "$url" -o "$dir/$name"
+            done < <(jq -r '.assets[] | [.name, .browser_download_url] | @tsv' <<< "$release_json")
+
+            if [ -z "$(find "$dir" -maxdepth 1 -type f -print -quit)" ]; then
+              echo "No assets found for ${tag}" >&2
+              exit 1
+            fi
+
+            if gh release view "$tag" --repo "$target_repo" >/dev/null 2>&1; then
+              echo "Release ${tag} already exists in target; skipping."
+            else
+              printf '%s\n' "$body" > "$dir/RELEASE_NOTES.md"
+              gh release create "$tag" "$dir"/* \
+                --repo "$target_repo" \
+                --title "$title" \
+                --notes-file "$dir/RELEASE_NOTES.md" \
+                --target main
+            fi
+            echo "::endgroup::"
+          done
+          echo "Migration completed."
