@@ -1,0 +1,23 @@
+name: Public runner diagnostics
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/runner-diagnostic.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  linux-runner:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirm public Linux runner
+        run: echo "Public Linux runner allocated successfully"
+
+  windows-runner:
+    runs-on: windows-2022
+    steps:
+      - name: Confirm public Windows runner
+        run: Write-Output "Public Windows runner allocated successfully"
