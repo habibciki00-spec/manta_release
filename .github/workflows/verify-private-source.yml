@@ -26,11 +26,20 @@ jobs:
       - name: Checkout public repository
         uses: actions/checkout@v4
 
+      - name: Select private source ref
+        id: source
+        shell: bash
+        run: |
+          REF=main
+          if [ -f verify-ref.txt ]; then REF="$(tr -d '\\r\\n' < verify-ref.txt)"; fi
+          test -n "$REF"
+          echo "ref=$REF" >> "$GITHUB_OUTPUT"
+
       - name: Checkout private Manta source
         uses: actions/checkout@v4
         with:
           repository: habibciki00-spec/manta_workspace
-          ref: ${{ inputs.ref || 'main' }}
+          ref: ${{ inputs.ref || steps.source.outputs.ref }}
           token: ${{ secrets.MANTA_RELEASES_TOKEN }}
           path: source
 
@@ -66,11 +75,20 @@ jobs:
       - name: Checkout public repository
         uses: actions/checkout@v4
 
+      - name: Select private source ref
+        id: source
+        shell: pwsh
+        run: |
+          $ref = "main"
+          if (Test-Path verify-ref.txt) { $ref = (Get-Content verify-ref.txt -Raw).Trim() }
+          if ([string]::IsNullOrWhiteSpace($ref)) { throw "Verification ref is empty" }
+          "ref=$ref" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
       - name: Checkout private Manta source
         uses: actions/checkout@v4
         with:
           repository: habibciki00-spec/manta_workspace
-          ref: ${{ inputs.ref || 'main' }}
+          ref: ${{ inputs.ref || steps.source.outputs.ref }}
           token: ${{ secrets.MANTA_RELEASES_TOKEN }}
           path: source
 
