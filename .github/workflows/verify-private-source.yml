@@ -47,6 +47,15 @@ jobs:
         with:
           node-version: 24
 
+      - name: Validate Supabase build configuration
+        shell: pwsh
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:VITE_SUPABASE_URL)) { throw "Add VITE_SUPABASE_URL to repository Actions secrets." }
+          if ([string]::IsNullOrWhiteSpace($env:VITE_SUPABASE_PUBLISHABLE_KEY)) { throw "Add VITE_SUPABASE_PUBLISHABLE_KEY to repository Actions secrets." }
+
       - name: Install dependencies
         working-directory: source
         run: npm install --no-audit --no-fund
@@ -102,6 +111,9 @@ jobs:
 
       - name: Build web application
         working-directory: source
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
         run: npm run build
 
       - name: Build Windows installer (not published)
