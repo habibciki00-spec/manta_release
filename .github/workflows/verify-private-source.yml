@@ -31,7 +31,7 @@ jobs:
         shell: bash
         run: |
           REF=main
-          if [ -f verify-ref.txt ]; then REF="$(tr -d '\\r\\n' < verify-ref.txt)"; fi
+          if [ -f verify-ref.txt ]; then REF="$(tr -d '\r\n' < verify-ref.txt)"; fi
           test -n "$REF"
           echo "ref=$REF" >> "$GITHUB_OUTPUT"
 
@@ -46,15 +46,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-
-      - name: Validate Supabase build configuration
-        shell: pwsh
-        env:
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
-        run: |
-          if ([string]::IsNullOrWhiteSpace($env:VITE_SUPABASE_URL)) { throw "Add VITE_SUPABASE_URL to repository Actions secrets." }
-          if ([string]::IsNullOrWhiteSpace($env:VITE_SUPABASE_PUBLISHABLE_KEY)) { throw "Add VITE_SUPABASE_PUBLISHABLE_KEY to repository Actions secrets." }
 
       - name: Install dependencies
         working-directory: source
@@ -104,6 +95,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+
+      - name: Validate Supabase build configuration
+        shell: pwsh
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:VITE_SUPABASE_URL)) { throw "Add VITE_SUPABASE_URL to repository Actions secrets." }
+          if ([string]::IsNullOrWhiteSpace($env:VITE_SUPABASE_PUBLISHABLE_KEY)) { throw "Add VITE_SUPABASE_PUBLISHABLE_KEY to repository Actions secrets." }
 
       - name: Install dependencies
         working-directory: source
