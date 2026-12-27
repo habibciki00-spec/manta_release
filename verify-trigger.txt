@@ -1,1 +1,1 @@
-verify latest 0.9.1 source 5f265a15
+verify latest 0.9.1 source 5f265a15 after Supabase secrets configured
